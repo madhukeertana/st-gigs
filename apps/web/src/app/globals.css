@@ -3,6 +3,9 @@
 @tailwind utilities;
 
 :root {
+  --font-inter: "Inter", system-ui, -apple-system, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+
   /* Brand red (Student Tribe) — used sparingly as an intentional accent */
   --st-red-50: #fff1f2;
   --st-red-100: #ffe0e3;

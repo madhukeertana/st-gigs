@@ -1068,7 +1068,7 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     };
     setGigs((prev) => [newGig, ...prev]);
     return {
-      status: scan.flagged ? 'FLAGGED' : 'PUBLISHED',
+      status: (scan.flagged ? 'FLAGGED' : 'PUBLISHED') as 'FLAGGED' | 'PUBLISHED',
       hits: scan.hits.map((h) => h.message),
     };
   };
