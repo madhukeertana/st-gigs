@@ -1,0 +1,201 @@
+{
+  "_comment": "st. Gigs sample login database. DEV/DEMO ONLY. Every account uses the password from SEED_DEMO_PASSWORD (hashed with argon2id at seed time). Never commit real passwords here.",
+  "students": [
+    {
+      "email": "ananya.student@demo.st",
+      "name": "Ananya Reddy",
+      "college": "Osmania University",
+      "year": 1,
+      "city": "Hyderabad",
+      "remoteOk": true,
+      "weeklyHours": 6,
+      "persona": "Fresh beginner, zero experience. Has not taken the quiz. North-star demo account.",
+      "emailVerified": true,
+      "status": "ACTIVE",
+      "openToTeamGigs": true,
+      "skills": []
+    },
+    {
+      "email": "rahul.student@demo.st",
+      "name": "Rahul Varma",
+      "college": "JNTU Hyderabad",
+      "year": 2,
+      "city": "Hyderabad",
+      "remoteOk": true,
+      "weeklyHours": 8,
+      "persona": "Took the quiz, skills self-identified, Starter Gig not yet done.",
+      "emailVerified": true,
+      "status": "ACTIVE",
+      "openToTeamGigs": true,
+      "skills": [
+        { "slug": "instagram-captions", "source": "QUIZ", "level": "NONE", "score": 0, "gigsCount": 0 },
+        { "slug": "canva-design", "source": "QUIZ", "level": "NONE", "score": 0, "gigsCount": 0 },
+        { "slug": "social-media", "source": "SELF_IDENTIFIED", "level": "NONE", "score": 0, "gigsCount": 0 }
+      ]
+    },
+    {
+      "email": "priya.student@demo.st",
+      "name": "Priya Sharma",
+      "college": "St. Francis College for Women",
+      "year": 2,
+      "city": "Hyderabad",
+      "remoteOk": true,
+      "weeklyHours": 10,
+      "persona": "Passed Starter Gig for Sheets. 1 completed gig.",
+      "emailVerified": true,
+      "status": "ACTIVE",
+      "openToTeamGigs": false,
+      "skills": [
+        { "slug": "sheets-data-cleaning", "source": "STARTER_GIG", "level": "STARTER", "score": 41, "gigsCount": 1 },
+        { "slug": "data-entry", "source": "SELF_IDENTIFIED", "level": "NONE", "score": 0, "gigsCount": 0 }
+      ]
+    },
+    {
+      "email": "arjun.student@demo.st",
+      "name": "Arjun Nair",
+      "college": "Christ University",
+      "year": 3,
+      "city": "Bengaluru",
+      "remoteOk": true,
+      "weeklyHours": 12,
+      "persona": "Proven student: 4 gigs in captions, good reviews.",
+      "emailVerified": true,
+      "status": "ACTIVE",
+      "openToTeamGigs": true,
+      "skills": [
+        { "slug": "instagram-captions", "source": "GIG_HISTORY", "level": "PROVEN", "score": 68, "gigsCount": 4 },
+        { "slug": "content-writing", "source": "GIG_HISTORY", "level": "PROVEN", "score": 57, "gigsCount": 3 },
+        { "slug": "canva-design", "source": "CHALLENGE", "level": "STARTER", "score": 38, "gigsCount": 0 }
+      ]
+    },
+    {
+      "email": "sneha.student@demo.st",
+      "name": "Sneha Iyer",
+      "college": "Loyola College",
+      "year": 4,
+      "city": "Chennai",
+      "remoteOk": true,
+      "weeklyHours": 15,
+      "persona": "Pro student: experienced reel editor, 9 gigs, avg review 4.6.",
+      "emailVerified": true,
+      "status": "ACTIVE",
+      "openToTeamGigs": true,
+      "skills": [
+        { "slug": "reel-editing", "source": "GIG_HISTORY", "level": "PRO", "score": 81, "gigsCount": 9 },
+        { "slug": "photography", "source": "GIG_HISTORY", "level": "PROVEN", "score": 63, "gigsCount": 3 },
+        { "slug": "social-media", "source": "GIG_HISTORY", "level": "PROVEN", "score": 59, "gigsCount": 4 }
+      ]
+    },
+    {
+      "email": "karthik.student@demo.st",
+      "name": "Karthik Rao",
+      "college": "Osmania University",
+      "year": 2,
+      "city": "Hyderabad",
+      "remoteOk": false,
+      "weeklyHours": 10,
+      "persona": "Event volunteer + photographer. Good for team-gig demo.",
+      "emailVerified": true,
+      "status": "ACTIVE",
+      "openToTeamGigs": true,
+      "skills": [
+        { "slug": "event-volunteering", "source": "GIG_HISTORY", "level": "PROVEN", "score": 61, "gigsCount": 5 },
+        { "slug": "photography", "source": "STARTER_GIG", "level": "STARTER", "score": 44, "gigsCount": 1 }
+      ]
+    },
+    {
+      "email": "meghana.student@demo.st",
+      "name": "Meghana Kumari",
+      "college": "Andhra University",
+      "year": 1,
+      "city": "Visakhapatnam",
+      "remoteOk": true,
+      "weeklyHours": 5,
+      "persona": "Bilingual beginner (Telugu/English). Translation Starter Gig 'Not yet' — retry available.",
+      "emailVerified": true,
+      "status": "ACTIVE",
+      "openToTeamGigs": true,
+      "skills": [
+        { "slug": "translation-telugu-english", "source": "QUIZ", "level": "NONE", "score": 0, "gigsCount": 0 }
+      ]
+    }
+  ],
+  "employers": [
+    {
+      "email": "brewcraft.employer@demo.st",
+      "contactName": "Vikram Shetty",
+      "businessName": "BrewCraft Café",
+      "website": "https://brewcraft.example",
+      "city": "Hyderabad",
+      "verificationStatus": "VERIFIED",
+      "status": "ACTIVE",
+      "persona": "Verified employer with funded beginner gigs and applicants. Main employer demo account."
+    },
+    {
+      "email": "vaani.employer@demo.st",
+      "contactName": "Lakshmi Prasad",
+      "businessName": "Vaani Localize",
+      "website": "https://vaanilocalize.example",
+      "city": "Hyderabad",
+      "verificationStatus": "VERIFIED",
+      "status": "ACTIVE",
+      "persona": "Verified translation startup."
+    },
+    {
+      "email": "techfest.employer@demo.st",
+      "contactName": "Rohan Gupta",
+      "businessName": "Techfest Hyderabad 2027",
+      "website": "https://techfest.example",
+      "city": "Hyderabad",
+      "verificationStatus": "VERIFIED",
+      "status": "ACTIVE",
+      "persona": "Posts team gigs (4 volunteers + 1 photographer). Team Builder demo."
+    },
+    {
+      "email": "chromaprint.employer@demo.st",
+      "contactName": "Farah Khan",
+      "businessName": "ChromaPrint Studio",
+      "website": "https://chromaprint.example",
+      "city": "Hyderabad",
+      "verificationStatus": "PENDING_VERIFICATION",
+      "status": "ACTIVE",
+      "persona": "Pending employer: can log in and draft, cannot publish."
+    },
+    {
+      "email": "quicktask.employer@demo.st",
+      "contactName": "Unknown",
+      "businessName": "QuickTask Ventures",
+      "website": null,
+      "city": "Noida",
+      "verificationStatus": "REJECTED",
+      "status": "SUSPENDED",
+      "persona": "Scam employer (registration-fee gig). Suspended: login must fail with generic error."
+    }
+  ],
+  "assessors": [
+    {
+      "email": "deepa.assessor@demo.st",
+      "name": "Deepa Menon",
+      "title": "Senior Content Strategist",
+      "skills": ["instagram-captions", "content-writing", "social-media", "canva-design"],
+      "status": "ACTIVE",
+      "persona": "Reviews writing and social Starter Gigs. Has 3 submissions in queue."
+    },
+    {
+      "email": "sanjay.assessor@demo.st",
+      "name": "Sanjay Kulkarni",
+      "title": "Data Analyst",
+      "skills": ["sheets-data-cleaning", "data-entry", "translation-telugu-english"],
+      "status": "ACTIVE",
+      "persona": "Reviews data and translation Starter Gigs."
+    }
+  ],
+  "admins": [
+    {
+      "email": "admin@demo.st",
+      "name": "st. Trust & Safety",
+      "status": "ACTIVE",
+      "persona": "Admin. Logs in at /admin/login only."
+    }
+  ]
+}

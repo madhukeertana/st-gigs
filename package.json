@@ -1,0 +1,26 @@
+{
+  "name": "st-gigs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "st. GIGS — Trusted Student Earning Platform (st. Product Hackathon 2026)",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "pnpm --filter @st-gigs/web test:e2e",
+    "db:generate": "pnpm --filter @st-gigs/api db:generate",
+    "db:migrate": "pnpm --filter @st-gigs/api db:migrate",
+    "db:seed": "pnpm --filter @st-gigs/api db:seed",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.4.0",
+    "typescript": "^5.7.3"
+  }
+}

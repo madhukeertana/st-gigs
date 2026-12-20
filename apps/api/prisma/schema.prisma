@@ -1,0 +1,853 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  EMPLOYER
+  ASSESSOR
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum VerificationStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+enum SkillLevel {
+  NONE
+  STARTER
+  PROVEN
+  PRO
+}
+
+enum SkillSource {
+  SELF_IDENTIFIED
+  QUIZ
+  CHALLENGE
+  STARTER_GIG
+  GIG_HISTORY
+}
+
+enum StarterAttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  PASSED
+  NOT_YET
+}
+
+enum TeamMode {
+  NONE
+  EMPLOYER_ASSEMBLED
+  STUDENT_FORMED
+  BOTH
+}
+
+enum TeamStatus {
+  FORMING
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  DISBANDED
+}
+
+enum ReviewDirection {
+  EMPLOYER_TO_STUDENT
+  STUDENT_TO_EMPLOYER
+}
+
+enum GigMode {
+  REMOTE
+  ONSITE
+  HYBRID
+}
+
+enum GigStatus {
+  DRAFT
+  PENDING_REVIEW
+  FLAGGED
+  PUBLISHED
+  CLOSED
+}
+
+enum EscrowStatus {
+  UNFUNDED
+  PENDING
+  FUNDED
+  RELEASED
+  REFUNDED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  VIEWED
+  SHORTLISTED
+  INTERVIEW
+  HIRED
+  WORK_SUBMITTED
+  REVISION_REQUESTED
+  APPROVED
+  PAYMENT_PROCESSING
+  PAID
+  REJECTED
+  WITHDRAWN
+  DISPUTED
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum ReportTargetType {
+  GIG
+  EMPLOYER
+  STUDENT
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id              String        @id @default(cuid())
+  email           String        @unique
+  name            String
+  passwordHash    String
+  role            Role          @default(STUDENT)
+  emailVerifiedAt DateTime?
+  studentVerified Boolean       @default(false)
+  status          AccountStatus @default(ACTIVE)
+  failedLogins    Int           @default(0)
+  lockedUntil     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  studentProfile  StudentProfile?
+  employerProfile EmployerProfile?
+  assessorProfile AssessorProfile?
+  preference      StudentPreference?
+  refreshTokens   RefreshToken[]
+  otpCodes        OtpCode[]
+  passwordResets  PasswordResetToken[]
+  quizAttempts    QuizAttempt[]
+  notifications   Notification[]
+  bookmarks       Bookmark[]
+  applications    Application[]      @relation("StudentApplications")
+  appEvents       ApplicationEvent[]
+  ratingsGiven    Rating[]           @relation("RatingsGiven")
+  ratingsReceived Rating[]           @relation("RatingsReceived")
+  reportsFiled    Report[]
+  auditLogs       AuditLog[]
+
+  @@index([role, status])
+  @@index([deletedAt])
+}
+
+model StudentProfile {
+  userId               String   @id
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  college              String   @default("")
+  year                 Int      @default(1)
+  city                 String   @default("Hyderabad")
+  remoteOk             Boolean  @default(true)
+  weeklyHours          Int      @default(8)
+  preferredMinPayPaise Int      @default(0)
+  bio                  String   @default("")
+  completeness         Int      @default(20)
+  publicSlug           String   @unique @default(cuid())
+  completedGigsCount   Int      @default(0)
+  avgRating            Float    @default(0)
+  updatedAt            DateTime @updatedAt
+
+  skills            StudentSkill[]
+  portfolioItems    PortfolioItem[]
+  challengeAttempts ChallengeAttempt[]
+  matchScores       MatchScore[]
+}
+
+model EmployerProfile {
+  userId             String             @id
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName       String
+  website            String?
+  gstinEnc           String? // AES-256-GCM encrypted at rest
+  description        String             @default("")
+  city               String             @default("Hyderabad")
+  verificationStatus VerificationStatus @default(PENDING_VERIFICATION)
+  verifiedAt         DateTime?
+  trustScore         Int                @default(70)
+  gigsPostedCount    Int                @default(0)
+  paymentOnTimePct   Int                @default(100)
+  avgRating          Float              @default(0)
+  updatedAt          DateTime           @updatedAt
+
+  gigs Gig[]
+
+  @@index([verificationStatus])
+}
+
+model Skill {
+  id       String @id @default(cuid())
+  slug     String @unique
+  name     String
+  category String
+
+  students       StudentSkill[]
+  gigs           GigSkill[]
+  challenges     SkillChallenge[]
+  assessorSkills AssessorSkill[]
+
+  @@index([category])
+}
+
+model StudentSkill {
+  studentId   String
+  skillId     String
+  level       SkillLevel  @default(NONE)
+  source      SkillSource @default(SELF_IDENTIFIED)
+  score       Int         @default(0)
+  confidence  Float       @default(0)
+  gigsCount   Int         @default(0)
+  verified    Boolean     @default(false)
+  verifiedVia String?
+  verifiedAt  DateTime?
+
+  student     StudentProfile    @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+  skill       Skill             @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  scoreEvents SkillScoreEvent[]
+
+  @@id([studentId, skillId])
+  @@index([skillId, verified])
+  @@index([skillId, level, score])
+}
+
+model SkillChallenge {
+  id              String @id @default(cuid())
+  skillId         String
+  title           String
+  prompt          String
+  durationMinutes Int    @default(10)
+  questions       Json // array of { id, prompt, type, options?, expectedKeywords?, answer? }
+  passingScore    Int    @default(70)
+  createdAt       DateTime @default(now())
+
+  skill    Skill              @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  attempts ChallengeAttempt[]
+
+  @@index([skillId])
+}
+
+model ChallengeAttempt {
+  id          String   @id @default(cuid())
+  challengeId String
+  studentId   String
+  answers     Json
+  score       Int
+  passed      Boolean
+  levelAwarded SkillLevel?
+  createdAt   DateTime @default(now())
+
+  challenge SkillChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  student   StudentProfile @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+
+  @@index([studentId, challengeId])
+}
+
+model PortfolioItem {
+  id        String   @id @default(cuid())
+  studentId String
+  type      String   // LINK | FILE
+  title     String
+  url       String?
+  fileKey   String?
+  mimeType  String?
+  createdAt DateTime @default(now())
+
+  student StudentProfile @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+
+  @@index([studentId])
+}
+
+model Gig {
+  id               String       @id @default(cuid())
+  employerId       String
+  title            String
+  description      String
+  category         String
+  payPaise         Int
+  slots            Int          @default(1)
+  filledSlots      Int          @default(0)
+  deadline         DateTime
+  mode             GigMode      @default(REMOTE)
+  city             String?
+  estimatedHours   Int          @default(4)
+  beginnerFriendly Boolean      @default(false)
+  teamAllowed      Boolean      @default(false)
+  deliverables     Json         // string[]
+  status           GigStatus    @default(DRAFT)
+  escrowStatus     EscrowStatus @default(UNFUNDED)
+  publishedAt      DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  deletedAt        DateTime?
+
+  employer           EmployerProfile     @relation(fields: [employerId], references: [userId])
+  skills             GigSkill[]
+  screeningQuestions ScreeningQuestion[]
+  applications       Application[]
+  bookmarks          Bookmark[]
+  scamFlags          ScamFlag[]
+  escrowTransactions EscrowTransaction[]
+  matchScores        MatchScore[]
+  teams              Team[]
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([employerId, status])
+  @@index([category, status])
+  @@index([beginnerFriendly, escrowStatus, status])
+}
+
+model GigSkill {
+  gigId   String
+  skillId String
+
+  gig   Gig   @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([gigId, skillId])
+  @@index([skillId])
+}
+
+model ScreeningQuestion {
+  id       String @id @default(cuid())
+  gigId    String
+  question String
+  order    Int    @default(0)
+
+  gig Gig @relation(fields: [gigId], references: [id], onDelete: Cascade)
+
+  @@index([gigId])
+}
+
+model Application {
+  id               String            @id @default(cuid())
+  gigId            String
+  studentId        String
+  teamId           String?
+  status           ApplicationStatus @default(APPLIED)
+  matchScore       Int               @default(0)
+  matchReasons     Json              @default("[]")
+  pitch            String
+  availabilityNote String?
+  answers          Json              @default("[]")
+  portfolioItemIds Json              @default("[]")
+  idempotencyKey   String?           @unique
+  revisionCount    Int               @default(0)
+  submittedAt      DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  gig         Gig                @relation(fields: [gigId], references: [id])
+  student     User               @relation("StudentApplications", fields: [studentId], references: [id])
+  team        Team?              @relation(fields: [teamId], references: [id])
+  events      ApplicationEvent[]
+  submissions Submission[]
+  payouts     Payout[]
+  ratings     Rating[]
+
+  @@unique([gigId, studentId])
+  @@index([studentId, status])
+  @@index([gigId, status, matchScore(sort: Desc)])
+}
+
+model ApplicationEvent {
+  id            String             @id @default(cuid())
+  applicationId String
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  actorId       String?
+  note          String?
+  createdAt     DateTime           @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor       User?       @relation(fields: [actorId], references: [id])
+
+  @@index([applicationId, createdAt])
+}
+
+model Submission {
+  id            String   @id @default(cuid())
+  applicationId String
+  round         Int      @default(1)
+  note          String
+  links         Json     @default("[]")
+  fileKeys      Json     @default("[]")
+  reviewNote    String?
+  reviewedAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, round])
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  gigId     String
+  name      String
+  createdAt DateTime @default(now())
+
+  gig          Gig           @relation(fields: [gigId], references: [id])
+  members      TeamMember[]
+  invites      TeamInvite[]
+  applications Application[]
+
+  @@index([gigId])
+}
+
+model TeamMember {
+  id           String  @id @default(cuid())
+  teamId       String
+  userId       String?
+  email        String
+  splitPercent Int
+  accepted     Boolean @default(false)
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId])
+}
+
+model TeamInvite {
+  id        String   @id @default(cuid())
+  teamId    String
+  email     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId])
+}
+
+model EscrowTransaction {
+  id             String       @id @default(cuid())
+  gigId          String
+  amountPaise    Int
+  status         EscrowStatus @default(PENDING)
+  provider       String       @default("mock")
+  providerRef    String?
+  idempotencyKey String       @unique
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  gig Gig @relation(fields: [gigId], references: [id])
+
+  @@index([gigId, status])
+}
+
+model Payout {
+  id             String       @id @default(cuid())
+  applicationId  String
+  recipientId    String
+  amountPaise    Int
+  status         PayoutStatus @default(PENDING)
+  provider       String       @default("mock")
+  providerRef    String?
+  idempotencyKey String       @unique
+  paidAt         DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  application Application @relation(fields: [applicationId], references: [id])
+
+  @@index([recipientId, status])
+  @@index([applicationId])
+}
+
+model Rating {
+  id            String   @id @default(cuid())
+  applicationId String
+  fromUserId    String
+  toUserId      String
+  score         Int
+  tags          Json     @default("[]")
+  comment       String?
+  createdAt     DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id])
+  fromUser    User        @relation("RatingsGiven", fields: [fromUserId], references: [id])
+  toUser      User        @relation("RatingsReceived", fields: [toUserId], references: [id])
+
+  @@unique([applicationId, fromUserId])
+  @@index([toUserId])
+}
+
+model Report {
+  id         String           @id @default(cuid())
+  reporterId String
+  targetType ReportTargetType
+  targetId   String
+  reason     String
+  details    String?
+  status     ReportStatus     @default(OPEN)
+  resolution String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  reporter User @relation(fields: [reporterId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+model ScamFlag {
+  id        String   @id @default(cuid())
+  gigId     String
+  riskScore Int
+  hits      Json
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  gig Gig @relation(fields: [gigId], references: [id], onDelete: Cascade)
+
+  @@index([gigId, resolved])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt(sort: Desc)])
+}
+
+model Bookmark {
+  userId    String
+  gigId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gig  Gig  @relation(fields: [gigId], references: [id], onDelete: Cascade)
+
+  @@id([userId, gigId])
+}
+
+model MatchScore {
+  studentId String
+  gigId     String
+  score     Int
+  reasons   Json
+  updatedAt DateTime @updatedAt
+
+  student StudentProfile @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+  gig     Gig            @relation(fields: [gigId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, gigId])
+  @@index([studentId, score(sort: Desc)])
+}
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  familyId   String
+  userId     String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, familyId])
+}
+
+model OtpCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model OutboxEvent {
+  id          String    @id @default(cuid())
+  eventType   String
+  payload     Json
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt, createdAt])
+}
+
+model WebhookEvent {
+  id              String   @id @default(cuid())
+  provider        String
+  providerEventId String   @unique
+  eventType       String
+  payload         Json
+  processedAt     DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([entity, entityId])
+}
+
+// ---------- Phase 2 Models ----------
+
+model StudentPreference {
+  userId            String  @id
+  openToTeamGigs    Boolean @default(true)
+  earningsGoalPaise Int     @default(200000)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AssessorProfile {
+  userId            String @id
+  title             String
+  reviewsCount      Int    @default(0)
+  avgTurnaroundMins Int    @default(0)
+  agreementRate     Float  @default(1.0)
+
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skills AssessorSkill[]
+}
+
+model AssessorSkill {
+  assessorId String
+  skillId    String
+
+  assessor AssessorProfile @relation(fields: [assessorId], references: [userId], onDelete: Cascade)
+  skill    Skill           @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([assessorId, skillId])
+}
+
+model AssessorInvite {
+  id        String    @id @default(cuid())
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model AssessorApplication {
+  id        String   @id @default(cuid())
+  email     String
+  name      String
+  title     String
+  portfolio String?
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model QuizAttempt {
+  id        String   @id @default(cuid())
+  userId    String
+  version   String
+  answers   Json
+  results   Json
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model RubricTemplate {
+  id       String @id @default(cuid())
+  skillId  String
+  title    String
+  criteria Json
+
+  starterGigs StarterGig[]
+}
+
+model StarterGig {
+  id               String  @id @default(cuid())
+  skillId          String
+  title            String
+  briefMd          String
+  rubricTemplateId String
+  payPaise         Int?
+  isPractice       Boolean @default(false)
+
+  rubric   RubricTemplate   @relation(fields: [rubricTemplateId], references: [id])
+  attempts StarterAttempt[]
+}
+
+model StarterAttempt {
+  id           String               @id @default(cuid())
+  studentId    String
+  starterGigId String
+  submission   Json
+  status       StarterAttemptStatus @default(IN_PROGRESS)
+  score        Int?
+  feedback     Json?
+  retryAfter   DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  starterGig StarterGig @relation(fields: [starterGigId], references: [id])
+
+  @@index([studentId, status])
+}
+
+model Evaluation {
+  id             String   @id @default(cuid())
+  applicationId  String   @unique
+  evaluatorId    String
+  rubricScores   Json
+  onTime         Boolean  @default(true)
+  daysLate       Int      @default(0)
+  revisions      Int      @default(0)
+  wouldHireAgain String   @default("yes")
+  isAuto         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([applicationId])
+}
+
+model SkillScoreEvent {
+  id               String   @id @default(cuid())
+  studentId        String
+  skillId          String
+  applicationId    String?
+  starterAttemptId String?
+  before           Int
+  after            Int
+  factors          Json
+  createdAt        DateTime @default(now())
+
+  studentSkill StudentSkill @relation(fields: [studentId, skillId], references: [studentId, skillId], onDelete: Cascade)
+
+  @@index([studentId, skillId, createdAt(sort: Desc)])
+}
+
+model Review {
+  id            String          @id @default(cuid())
+  applicationId String
+  authorId      String
+  subjectId     String
+  direction     ReviewDirection
+  stars         Int
+  tags          Json            @default("[]")
+  comment       String?
+  weight        Float           @default(1.0)
+  visibleAt     DateTime?
+  responseText  String?
+  createdAt     DateTime        @default(now())
+
+  @@unique([applicationId, direction])
+  @@index([subjectId, visibleAt])
+}
+
+model ReviewDispute {
+  id        String   @id @default(cuid())
+  reviewId  String
+  actorId   String
+  reason    String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+}
+
+model GigRole {
+  id      String @id @default(cuid())
+  gigId   String
+  skillId String
+  count   Int    @default(1)
+
+  @@index([gigId])
+}
+
+model PeerReview {
+  id           String   @id @default(cuid())
+  teamId       String
+  fromId       String
+  toId         String
+  contribution Int
+  teamUpAgain  Boolean
+  createdAt    DateTime @default(now())
+
+  @@unique([teamId, fromId, toId])
+}
+
+model StudentStatsSnapshot {
+  id             String   @id @default(cuid())
+  studentId      String
+  date           DateTime
+  totalEarned    Int
+  completedGigs  Int
+  avgSkillScore  Float
+
+  @@index([studentId, date])
+}
+
+model DailySkillDemand {
+  id        String   @id @default(cuid())
+  skillId   String
+  date      DateTime
+  openGigs  Int
+  avgPay    Int
+
+  @@unique([skillId, date])
+}
